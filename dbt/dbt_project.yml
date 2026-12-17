@@ -1,0 +1,29 @@
+name: auto_financials
+version: "0.1.0"
+config-version: 2
+profile: auto_financials
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  auto_financials:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  auto_financials:
+    companies:
+      +column_types:
+        cik: "{{ 'int64' if target.type == 'bigquery' else 'bigint' }}"
+
+flags:
+  send_anonymous_usage_stats: false

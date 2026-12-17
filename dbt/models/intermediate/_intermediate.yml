@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: int_annual_metrics
+    description: Long table, one row per company, year and metric.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [cik, fiscal_year, metric]
+    columns:
+      - name: metric
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('concept_map')
+                field: metric

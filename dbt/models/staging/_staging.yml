@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: stg_sec__facts
+    description: SEC facts with types fixed and the calendar year parsed from `frame`.
+    columns:
+      - name: fact_id
+        description: cik + concept + frame. Unique for framed facts.
+        data_tests:
+          - unique:
+              config:
+                where: "frame is not null"
+      - name: period_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['duration', 'instant']

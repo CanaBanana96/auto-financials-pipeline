@@ -1,0 +1,33 @@
+[project]
+name = "auto-financials-pipeline"
+version = "0.1.0"
+description = "Airflow + dbt + Terraform pipeline for SEC XBRL financials of US auto companies"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+    "duckdb>=1.1",
+    "dbt-duckdb>=1.9",
+]
+
+[project.optional-dependencies]
+bigquery = ["dbt-bigquery>=1.9", "google-cloud-bigquery>=3.25"]
+airflow = ["apache-airflow>=3.0"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

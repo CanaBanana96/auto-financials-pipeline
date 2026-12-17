@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: sec
+    description: Raw SEC XBRL company facts, loaded by `auto_pipeline.load`.
+    schema: raw
+    tables:
+      - name: sec_facts
+        description: One row per reported fact (annual 10-K forms, USD units only).
+        loaded_at_field: loaded_at
+        freshness:
+          warn_after: {count: 8, period: day}
+          error_after: {count: 35, period: day}
+        columns:
+          - name: cik
+            data_tests: [not_null]
+          - name: concept
+            data_tests: [not_null]
+          - name: value
+            data_tests: [not_null]

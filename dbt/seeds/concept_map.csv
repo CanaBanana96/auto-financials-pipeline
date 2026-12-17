@@ -1,0 +1,13 @@
+concept,metric,priority,period_type
+Revenues,revenue,1,duration
+RevenueFromContractWithCustomerExcludingAssessedTax,revenue,2,duration
+SalesRevenueNet,revenue,3,duration
+GrossProfit,gross_profit,1,duration
+OperatingIncomeLoss,operating_income,1,duration
+NetIncomeLoss,net_income,1,duration
+ResearchAndDevelopmentExpense,rd_expense,1,duration
+NetCashProvidedByUsedInOperatingActivities,operating_cash_flow,1,duration
+PaymentsToAcquirePropertyPlantAndEquipment,capex,1,duration
+Assets,total_assets,1,instant
+Liabilities,total_liabilities,1,instant
+CashAndCashEquivalentsAtCarryingValue,cash,1,instant

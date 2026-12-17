@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: dim_company
+    description: The 10 auto companies tracked, from the `companies` seed.
+    columns:
+      - name: cik
+        data_tests: [unique, not_null]
+      - name: ticker
+        data_tests: [unique, not_null]
+
+  - name: fct_annual_financials
+    description: One row per company and year with core financial statement values (USD).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [cik, fiscal_year]
+    columns:
+      - name: cik
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: cik
+      - name: revenue
+        data_tests:
+          - not_negative
+
+  - name: mart_company_kpis
+    description: Margins, growth, R&D intensity and free cash flow per company and year.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [cik, fiscal_year]
+    columns:
+      - name: gross_margin
+        description: gross_profit / revenue. Null when revenue is 0 or missing.
+
+unit_tests:
+  - name: kpis_compute_margins_and_growth
+    model: mart_company_kpis
+    given:
+      - input: ref('fct_annual_financials')
+        rows:
+          - {cik: 1, ticker: AAA, company_name: A, segment: EV maker, fiscal_year: 2024, revenue: 100, gross_profit: 20, operating_income: 10, net_income: 5, rd_expense: 4, operating_cash_flow: 30, capex: 12, total_assets: 200, total_liabilities: 50}
+          - {cik: 1, ticker: AAA, company_name: A, segment: EV maker, fiscal_year: 2025, revenue: 125, gross_profit: 25, operating_income: 0, net_income: -5, rd_expense: 5, operating_cash_flow: 10, capex: 20, total_assets: 200, total_liabilities: 100}
+          - {cik: 2, ticker: BBB, company_name: B, segment: EV maker, fiscal_year: 2025, revenue: 0, gross_profit: 0, operating_income: -3, net_income: -3, rd_expense: 1, operating_cash_flow: 0, capex: 0, total_assets: 0, total_liabilities: 0}
+    expect:
+      rows:
+        - {cik: 1, fiscal_year: 2024, revenue_yoy_growth: null, gross_margin: 0.2, operating_margin: 0.1, rd_intensity: 0.04, free_cash_flow: 18, liabilities_to_assets: 0.25, revenue_rank_in_segment: 1}
+        - {cik: 1, fiscal_year: 2025, revenue_yoy_growth: 0.25, gross_margin: 0.2, operating_margin: 0.0, rd_intensity: 0.04, free_cash_flow: -10, liabilities_to_assets: 0.5, revenue_rank_in_segment: 1}
+        - {cik: 2, fiscal_year: 2025, revenue_yoy_growth: null, gross_margin: null, operating_margin: null, rd_intensity: null, free_cash_flow: 0, liabilities_to_assets: null, revenue_rank_in_segment: 2}
