@@ -4,14 +4,15 @@
 
 A batch data pipeline that pulls annual financial statements for ten US auto
 companies from the SEC, loads them into a warehouse, models them with dbt, and
-runs on a schedule with Airflow. The cloud warehouse (BigQuery) and its access
-controls are provisioned with Terraform.
+runs on a schedule with Airflow. It has been run end to end on DuckDB. Terraform
+code for a BigQuery cloud target and its access controls is included and validated
+in CI, but has not been applied yet.
 
 **Companies:** Tesla, General Motors, Ford, Rivian, Lucid, Aptiv, BorgWarner,
 Autoliv, Harley-Davidson, Carvana (the same set as my
 [10-K Analyst](https://github.com/CanaBanana96/10-K-Analyst-Application) project).
 
-**Stack:** Python 3.13 · Apache Airflow 3 · dbt Core · DuckDB (local) · BigQuery (cloud) · Terraform · pytest · GitHub Actions
+**Stack:** Python 3.13 · Apache Airflow 3 · dbt Core · DuckDB · Terraform (BigQuery target, not yet applied) · pytest · GitHub Actions
 
 **Latest run on real SEC data:** Airflow DAG succeeded, dbt 28 passed and 1 warning, quality checks passed.
 See [docs/demo-results.md](docs/demo-results.md) for the FY2025 KPIs and what the real data uncovered.
@@ -26,7 +27,7 @@ flowchart LR
     STG --> INT[dbt intermediate<br/>int_annual_metrics]
     INT --> MART[dbt marts<br/>dim_company<br/>fct_annual_financials<br/>mart_company_kpis]
     MART --> QC[quality checks]
-    TF[Terraform] -.provisions.-> WH
+    TF[Terraform<br/>BigQuery config, not yet applied] -.defines.-> WH
     AF[Airflow DAG<br/>daily 06:00] -.orchestrates.-> SEC
 ```
 
@@ -73,14 +74,15 @@ order by 1, 2;
   `RevenueFromContractWithCustomerExcludingAssessedTax`). The `concept_map` seed
   maps XBRL concepts to metrics with a priority, so adding a metric is a CSV edit,
   not a code change. Python and dbt both read the same seeds.
-- **One SQL codebase, two warehouses.** Models use dbt's cross-database macros and
-  a `safe_divide` macro, so they build on DuckDB locally and on BigQuery in the
-  cloud with `DBT_TARGET=bigquery`.
+- **Written for two warehouses.** Models use dbt's cross-database macros and a
+  `safe_divide` macro so the same SQL can target BigQuery with `DBT_TARGET=bigquery`.
+  Only the DuckDB target has been run so far.
 - **Polite, resilient extraction.** The SEC client throttles to under 10 requests
   per second, sends the required User-Agent, retries 429 and 5xx with exponential
   backoff, and writes files atomically so a crash never leaves a half-written file.
-- **Least-privilege infrastructure.** Terraform creates a service account that can
-  edit only the `raw` and `analytics` datasets and run query jobs, nothing else.
+- **Least-privilege infrastructure as code.** The Terraform config defines a service
+  account that can edit only the `raw` and `analytics` datasets and run query jobs,
+  nothing else (validated, not yet applied).
 
 ## Tests
 
@@ -120,9 +122,9 @@ set -a; source .env; set +a
 make airflow
 ```
 
-## Deploy the BigQuery target with Terraform
+## Deploy the BigQuery target with Terraform (not yet run)
 
-Works on the free [BigQuery sandbox](https://cloud.google.com/bigquery/docs/sandbox)
+These steps have not been run yet. They are written for the free [BigQuery sandbox](https://cloud.google.com/bigquery/docs/sandbox)
 (no billing account; sandbox tables expire after 60 days).
 
 ```bash
@@ -137,7 +139,7 @@ export DBT_TARGET=bigquery GCP_PROJECT_ID=your-project-id
 make extract load dbt
 ```
 
-The Airflow DAG switches to BigQuery automatically when `DBT_TARGET=bigquery`.
+The Airflow DAG is written to switch to BigQuery when `DBT_TARGET=bigquery` (untested).
 
 ## Project layout
 
