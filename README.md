@@ -11,6 +11,9 @@ Autoliv, Harley-Davidson, Carvana (the same set as my
 
 **Stack:** Python 3.13 · Apache Airflow 3 · dbt Core · DuckDB (local) · BigQuery (cloud) · Terraform · pytest · GitHub Actions
 
+**Latest run on real SEC data:** Airflow DAG succeeded, dbt 28 passed and 1 warning, quality checks passed.
+See [docs/demo-results.md](docs/demo-results.md) for the FY2025 KPIs and what the real data uncovered.
+
 ## Architecture
 
 ```mermaid
@@ -61,6 +64,9 @@ order by 1, 2;
   number appears in several filings. SEC tags exactly one copy with a `frame`
   (`CY2024` for annual amounts, `CY2024Q4I` for year-end balances), and the
   staging model uses it to keep one value per period.
+- **Real data drives the mappings.** The first real run surfaced a float precision bug,
+  missing tags and an outlier that synthetic data didn't. Details are in
+  [docs/demo-results.md](docs/demo-results.md).
 - **Concept priority.** Companies tag revenue differently (`Revenues` vs
   `RevenueFromContractWithCustomerExcludingAssessedTax`). The `concept_map` seed
   maps XBRL concepts to metrics with a priority, so adding a metric is a CSV edit,
@@ -81,9 +87,9 @@ order by 1, 2;
 | pytest: SEC client | User-Agent and URL, retry on 429/503, no retry on 404, CIK mismatch guard, atomic writes |
 | pytest: load | only annual USD mapped facts kept, idempotent reloads, partial reload leaves other companies untouched |
 | pytest: Airflow | DAG imports cleanly, task list and order, retries, no catchup |
-| pytest: end to end | load, `dbt build` and quality checks on synthetic data in a temp warehouse |
-| dbt data tests | uniqueness of each model's grain, not-null keys, relationships, non-negative revenue, plausible margins, every company has recent revenue |
-| dbt unit test | margin, growth, free cash flow and divide-by-zero logic in `mart_company_kpis` |
+| pytest: end to end | load, `dbt build` and quality checks on synthetic data in a temp warehouse, incl. derived gross profit |
+| dbt data tests | uniqueness of each model's grain, not-null keys, relationships, non-negative revenue, impossible margins (error), extreme negative margins (warning), every company has recent revenue |
+| dbt unit tests | margin, growth, free cash flow and divide-by-zero logic in `mart_company_kpis`; gross profit fallback in `fct_annual_financials` |
 | Terraform | `fmt` and `validate` in CI |
 
 CI (GitHub Actions) runs all of it on every push with synthetic data, so it needs
@@ -144,6 +150,11 @@ tests/                   pytest suite
 ```
 
 ## Limitations and next steps
+
+- Terraform is validated in CI but has not been applied, and the BigQuery target
+  has not been run yet.
+- GM tags no gross profit or cost of sales, so its gross margin is empty. Gross profit is
+  derived from revenue minus cost of revenue for companies that don't tag it.
 
 - Years are calendar-aligned through SEC frames, so companies with non-calendar
   fiscal years map to the calendar year their fiscal year mostly covers.

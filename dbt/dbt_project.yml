@@ -27,3 +27,5 @@ seeds:
 
 flags:
   send_anonymous_usage_stats: false
+  # DuckDB FLOAT is 4 bytes; dollar amounts in the billions need 8-byte doubles.
+  duckdb_float_as_double: true

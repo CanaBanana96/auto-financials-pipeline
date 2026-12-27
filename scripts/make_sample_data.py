@@ -6,6 +6,7 @@ without network access. Real data comes from `python -m auto_pipeline extract`.
 The files deliberately include the messy parts of the real API:
   * each 10-K repeats the two prior years, and only one copy carries a `frame`
   * some companies report revenue under a different concept
+  * some companies never tag GrossProfit, only cost of sales
   * 10-Q facts and non-USD units that the loader must ignore
 
 Usage: python scripts/make_sample_data.py [output_dir]
@@ -23,6 +24,7 @@ from auto_pipeline.config import load_companies  # noqa: E402
 
 YEARS = [2022, 2023, 2024, 2025]
 ALT_REVENUE = {"GM", "F", "BWA"}  # report RevenueFromContractWithCustomer...
+NO_GROSS_PROFIT = {"F", "HOG", "LCID"}  # tag cost of sales instead of GrossProfit
 
 
 def company_doc(cik: int, name: str, ticker: str, seed: int) -> dict:
@@ -36,6 +38,7 @@ def company_doc(cik: int, name: str, ticker: str, seed: int) -> dict:
         by_year[y] = {
             "revenue": rev,
             "GrossProfit": gross,
+            "CostOfGoodsAndServicesSold": rev - gross,
             "OperatingIncomeLoss": op,
             "NetIncomeLoss": op * rng.uniform(0.6, 0.9),
             "ResearchAndDevelopmentExpense": rev * rng.uniform(0.01, 0.08),
@@ -59,6 +62,10 @@ def company_doc(cik: int, name: str, ticker: str, seed: int) -> dict:
         for y in (fy, fy - 1, fy - 2):
             for key, val in by_year[y].items():
                 concept = revenue_concept if key == "revenue" else key
+                if concept == (
+                    "GrossProfit" if ticker in NO_GROSS_PROFIT else "CostOfGoodsAndServicesSold"
+                ):
+                    continue
                 instant = concept in instants
                 if instant and y < fy - 1:
                     continue

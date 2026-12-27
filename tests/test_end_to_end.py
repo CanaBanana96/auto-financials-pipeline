@@ -69,3 +69,13 @@ def test_quality_checks_pass(built_warehouse):
 def test_quality_checks_catch_stale_data(built_warehouse):
     failures = check_marts(built_warehouse, expected_companies=10, min_year=2030)
     assert any("older than" in f for f in failures)
+
+
+def test_gross_profit_derived_when_not_tagged(built_warehouse):
+    # Ford tags only cost of sales in the sample data, like the real filings.
+    with duckdb.connect(str(built_warehouse), read_only=True) as con:
+        rows = con.execute(
+            "select gross_profit, revenue - cost_of_revenue, gross_profit_is_derived "
+            "from analytics.fct_annual_financials where ticker = 'F'"
+        ).fetchall()
+    assert rows and all(gp == pytest.approx(calc) and derived for gp, calc, derived in rows)

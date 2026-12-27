@@ -51,3 +51,21 @@ unit_tests:
         - {cik: 1, fiscal_year: 2024, revenue_yoy_growth: null, gross_margin: 0.2, operating_margin: 0.1, rd_intensity: 0.04, free_cash_flow: 18, liabilities_to_assets: 0.25, revenue_rank_in_segment: 1}
         - {cik: 1, fiscal_year: 2025, revenue_yoy_growth: 0.25, gross_margin: 0.2, operating_margin: 0.0, rd_intensity: 0.04, free_cash_flow: -10, liabilities_to_assets: 0.5, revenue_rank_in_segment: 1}
         - {cik: 2, fiscal_year: 2025, revenue_yoy_growth: null, gross_margin: null, operating_margin: null, rd_intensity: null, free_cash_flow: 0, liabilities_to_assets: null, revenue_rank_in_segment: 2}
+
+  - name: gross_profit_falls_back_to_revenue_minus_cost
+    model: fct_annual_financials
+    given:
+      - input: ref('dim_company')
+        rows:
+          - {cik: 1, ticker: AAA, company_name: A, segment: Supplier}
+      - input: ref('int_annual_metrics')
+        rows:
+          - {cik: 1, fiscal_year: 2024, metric: revenue, value: 100}
+          - {cik: 1, fiscal_year: 2024, metric: cost_of_revenue, value: 70}
+          - {cik: 1, fiscal_year: 2025, metric: revenue, value: 100}
+          - {cik: 1, fiscal_year: 2025, metric: cost_of_revenue, value: 70}
+          - {cik: 1, fiscal_year: 2025, metric: gross_profit, value: 25}
+    expect:
+      rows:
+        - {cik: 1, fiscal_year: 2024, gross_profit: 30, gross_profit_is_derived: true}
+        - {cik: 1, fiscal_year: 2025, gross_profit: 25, gross_profit_is_derived: false}

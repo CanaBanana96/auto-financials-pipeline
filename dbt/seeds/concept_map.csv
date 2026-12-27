@@ -11,3 +11,7 @@ PaymentsToAcquirePropertyPlantAndEquipment,capex,1,duration
 Assets,total_assets,1,instant
 Liabilities,total_liabilities,1,instant
 CashAndCashEquivalentsAtCarryingValue,cash,1,instant
+CostOfRevenue,cost_of_revenue,1,duration
+CostOfGoodsAndServicesSold,cost_of_revenue,2,duration
+PaymentsToAcquireProductiveAssets,capex,2,duration
+NetCashProvidedByUsedInOperatingActivitiesContinuingOperations,operating_cash_flow,2,duration
