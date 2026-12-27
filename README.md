@@ -1,5 +1,7 @@
 # Auto Financials Pipeline
 
+[![CI](https://github.com/CanaBanana96/auto-financials-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/CanaBanana96/auto-financials-pipeline/actions/workflows/ci.yml)
+
 A batch data pipeline that pulls annual financial statements for ten US auto
 companies from the SEC, loads them into a warehouse, models them with dbt, and
 runs on a schedule with Airflow. The cloud warehouse (BigQuery) and its access
